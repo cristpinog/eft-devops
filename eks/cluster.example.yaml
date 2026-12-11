@@ -1,0 +1,16 @@
+﻿apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: ep3-devops
+  region: us-east-1
+iam:
+  withOIDC: false
+  serviceRoleARN: REEMPLAZAR_ARN_ROL_EKS_EXISTENTE
+managedNodeGroups:
+  - name: ep3-nodes
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 2
+    iam:
+      instanceRoleARN: REEMPLAZAR_ARN_ROL_NODOS_EXISTENTE

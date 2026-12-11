@@ -85,7 +85,7 @@ jobs:
           cd evidence
           sha256sum "ep2-images-${GITHUB_SHA}.tar.gz" > images.sha256
       - name: Publico imagenes y evidencia de construccion
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-images-${{ github.sha }}
           path: evidence/
@@ -197,7 +197,7 @@ jobs:
           if [ -f integration-response.json ]; then cp integration-response.json evidence/; fi
       - name: Publico evidencia de despliegue
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: simulated-deployment-${{ github.sha }}
           path: evidence/
@@ -251,7 +251,7 @@ jobs:
           SONAR_HOST_URL: https://sonarcloud.io
       - name: Publico informes de cobertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sonar-coverage
           path: coverage/*.info
@@ -315,7 +315,7 @@ jobs:
           kubectl logs -n eft -l app=catalog -c catalog --tail=100 --prefix=true > evidence/ci-k8s/catalog-logs.txt 2>&1 || true
           kubectl logs -n eft -l app=inventory -c inventory --tail=100 > evidence/ci-k8s/inventory-logs.txt 2>&1 || true
           echo "commit=$GITHUB_SHA" > evidence/ci-k8s/metadata.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: kubernetes-evidence

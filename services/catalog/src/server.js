@@ -18,6 +18,15 @@ function sendJson(res, status, body) {
 
 export function createApp({ inventoryUrl = process.env.INVENTORY_URL || 'http://inventory:3001' } = {}) {
   return createServer(async (req, res) => {
+    const started = Date.now();
+    res.once('finish', () => {
+      console.log(JSON.stringify({
+        service: 'catalog',
+        method: req.method,
+        status: res.statusCode,
+        duration_ms: Date.now() - started
+      }));
+    });
     try {
       let url;
       try {

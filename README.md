@@ -1,191 +1,264 @@
-# Evaluacion Parcial 2 - Ingenieria DevOps (DOY0101)
+﻿# Examen Final Transversal - Ingenieria DevOps
 
-Version 1 del encargo **"Anadiendole complejidad a nuestro pipeline"**, construida sobre el microservicio de catalogo de EP1. El repositorio contiene dos microservicios Node.js, pruebas automatizadas, imagenes Docker multi-stage, controles DevSecOps, despliegue efimero y orquestacion con Docker Compose.
+**Institucion:** Duoc UC
+**Estudiante:** Cristobal Andres Pino Gonzalez
+**Modalidad:** Individual
 
-## Estado de la solucion
+## 1. Objetivo
 
-| Componente | Implementacion |
+Integrar los aprendizajes del semestre mediante un ciclo DevOps que comprende control de versiones, automatizacion CI/CD, contenedores, seguridad, orquestacion y observabilidad.
+
+## 2. Evaluaciones anteriores
+
+| Evaluacion | Repositorio |
 |---|---|
-| Catalogo | API conservada y ampliada con consulta de disponibilidad |
-| Inventario | Segundo microservicio con consulta, filtro y reserva de stock |
-| Pruebas | 22 casos con `node:test` y umbral minimo de cobertura de 80% |
-| Contenedores | Dos Dockerfiles multi-stage sobre `node:24-alpine`, usuario no root |
-| Seguridad | Dependabot, `npm audit`, Dependency Review y Snyk para dependencias, codigo e imagenes |
-| Orquestacion | Compose con red privada, healthchecks, dependencia saludable y limites de recursos |
-| Despliegue | Entorno efimero en GitHub Actions con smoke tests y artefactos trazables |
+| EP1 - Git y GitFlow | https://github.com/cristpinog/ep1-catalogo |
+| EP2 - CI/CD y contenedores | https://github.com/cristpinog/ep2-devops |
+| EP3 - Kubernetes e Istio | https://github.com/cristpinog/ep3-devops |
 
-## Arquitectura
+El EFT conserva el historial Git de la EP2 e incorpora los antecedentes y evidencias de las evaluaciones anteriores.
 
-```text
-Cliente
-  |
-  v
-Catalogo :3000  ---- HTTP ---->  Inventario :3001
-  |                                  |
-  +-- productos                      +-- stock y reservas
-```
+Las evidencias historicas estan separadas de las nuevas validaciones realizadas durante el examen.
 
-Los datos son de demostracion y se mantienen en memoria. Cada reinicio restaura su estado inicial.
+## 3. Arquitectura
 
-## API
+    GitHub
+      |
+      v
+    GitHub Actions
+      |
+      +-- Pruebas unitarias y cobertura
+      +-- Gitleaks
+      +-- Dependency Review
+      +-- Snyk
+      +-- SonarQube
+      |
+      v
+    Docker Build
+      |
+      v
+    Docker Compose y pruebas de integracion
+      |
+      v
+    Kubernetes e Istio
+      |
+      v
+    Docker Hub
 
-### Catalogo (`http://localhost:3000`)
+Arquitectura de microservicios implementada:
 
-| Metodo | Ruta | Resultado |
-|---|---|---|
-| GET | `/health` | Estado y version del servicio |
-| GET | `/products` | Lista completa |
-| GET | `/products?category=papeleria` | Filtro por categoria |
-| GET | `/products/:id` | Producto por identificador |
-| GET | `/products/:id/availability` | Producto unido con el stock obtenido desde inventario |
+    Usuario
+      |
+    Istio Ingress Gateway
+      |
+    Kubernetes Service Catalogo
+      |
+      +-- Catalogo replica 1 + Envoy
+      +-- Catalogo replica 2 + Envoy
+                 |
+                 v
+          Service Inventario
+                 |
+          Inventario + Envoy
 
-### Inventario (`http://localhost:3001`)
+    Envoy --> Prometheus --> Kiali
 
-| Metodo | Ruta | Resultado |
-|---|---|---|
-| GET | `/health` | Estado y version del servicio |
-| GET | `/inventory` | Lista completa de existencias |
-| GET | `/inventory?available=true` | Elementos filtrados por disponibilidad |
-| GET | `/inventory/:productId` | Stock de un producto |
-| POST | `/inventory/:productId/reserve` | Reserva una cantidad enviada como `{ "quantity": 1 }` |
+Catalogo consulta la disponibilidad de productos en inventario.
+Istio proporciona enrutamiento, comunicaciones mTLS y telemetria.
+Prometheus recopila metricas y Kiali visualiza la malla.
 
-## Ejecucion local con Docker Compose
+## 4. Estrategia de ramificacion
 
-Requisitos: Docker Engine con Docker Compose v2. Para ejecutar pruebas fuera de Docker se requiere Node.js 24 o superior; Docker y GitHub Actions tambien usan Node.js 24.
+- main: version estable.
+- develop: integracion de cambios.
+- feature/*: desarrollo de funcionalidades.
+- hotfix/*: correcciones urgentes.
 
-```bash
-docker compose config --quiet
-docker compose up --build --wait
-```
+Se utilizan pull requests, mensajes de commit descriptivos y verificaciones automaticas antes de integrar cambios.
 
-Comprobaciones:
+La trazabilidad historica de feature y hotfix de EP1 se conserva en los antecedentes del proyecto.
 
-```bash
-curl http://localhost:3000/health
-curl http://localhost:3001/health
-curl http://localhost:3000/products/1/availability
-```
+## 5. Pipeline CI/CD
 
-Retiro del entorno:
+El workflow .github/workflows/ci-cd.yml incorpora:
 
-```bash
-docker compose down --volumes --remove-orphans
-```
+- Pruebas unitarias y cobertura minima del 80%.
+- Auditoria de dependencias.
+- Dependency Review.
+- Gitleaks para deteccion de secretos.
+- Snyk para seguridad de codigo y contenedores.
+- SonarQube Cloud para analisis estatico y Quality Gate.
+- Construccion de imagenes Docker multi-stage.
+- Verificacion SHA256 de artefactos.
+- Despliegue simulado mediante Docker Compose.
+- Despliegue automatizado en Kubernetes.
+- Pruebas de aceptacion.
+- Publicacion condicionada de imagenes en Docker Hub.
 
-Los puertos se pueden cambiar sin editar el archivo:
+Las credenciales se administran mediante GitHub Secrets.
 
-```bash
-CATALOG_PORT=8080 INVENTORY_PORT=8081 docker compose up --build --wait
-```
+### Enlaces de seguimiento
 
-En PowerShell se establecen con `$env:CATALOG_PORT` y `$env:INVENTORY_PORT`.
+- GitHub Actions: https://github.com/cristpinog/eft-devops/actions
+- Pull Request inicial: https://github.com/cristpinog/eft-devops/pull/7
+- Pipeline inicial recuperado: https://github.com/cristpinog/eft-devops/actions/runs/48838401065
+- SonarQube: https://sonarcloud.io/project/overview?id=cristpinog_eft-devops
+- Docker Hub catalogo: https://hub.docker.com/r/cristpinog/eft-catalog
+- Docker Hub inventario: https://hub.docker.com/r/cristpinog/eft-inventory
 
-## Pruebas automatizadas
+La ejecucion inicial recuperada aprobo siete trabajos.
 
-Cada servicio usa el ejecutor nativo de Node.js 24. JaCoCo no se incluye porque corresponde a proyectos Java; en este proyecto Node.js la cobertura se obtiene con `--experimental-test-coverage`. Los `package.json` declaran `node >=24`, en concordancia con los Dockerfiles y el workflow.
+SonarQube, Kubernetes automatizado y publicacion Docker Hub quedaron omitidos en esa ejecucion.
 
-```bash
-cd services/catalog
-npm ci
-npm run check
-npm run test:coverage
+Se ajustaron las condiciones del pipeline para permitir la validacion automatica de Kubernetes y exigir la aprobacion de SonarQube antes de publicar en Docker Hub.
 
-cd ../inventory
-npm ci
-npm run check
-npm run test:coverage
-```
+Consultar las ejecuciones posteriores para verificar los resultados definitivos.
 
-El comando falla si lineas, funciones o ramas quedan bajo 80%. Los Dockerfiles vuelven a ejecutar sintaxis, pruebas y cobertura durante la etapa `test`, por lo que una imagen final no se construye si esos controles fallan.
+## 6. Seguridad
 
-## Pipeline CI/CD
+Se implementaron contenedores no privilegiados, filesystem de solo lectura, restricciones de capacidades, limites de recursos y controles de salud.
 
-El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se activa en `push` y `pull_request` para `main` y `develop`, ademas de ejecución manual.
+Gitleaks, Snyk y Dependency Review aprobaron la ejecucion recuperada del pull request inicial.
 
-1. **Pruebas y cobertura:** matriz para catalogo e inventario, sintaxis, 22 pruebas, cobertura y `npm audit`.
-2. **Revision de dependencias:** bloquea en pull requests dependencias nuevas con severidad alta o critica.
-3. **Construccion Docker:** crea una sola vez las dos imagenes etiquetadas con el SHA, registra sus IDs y publica un archivo comprimido con checksum SHA-256.
-4. **Seguridad Snyk:** descarga y verifica ese artefacto; bloquea ante vulnerabilidades altas en dependencias, codigo o las mismas imagenes construidas.
-5. **Despliegue simulado:** vuelve a verificar checksum e IDs, carga las imagenes aprobadas sin reconstruirlas, levanta Compose, espera ambos healthchecks y publica metadatos y logs.
+Dependency Review informo cero paquetes vulnerables y dos advertencias de licencias desconocidas.
 
-Los trabajos de construccion, seguridad y despliegue no usan `continue-on-error`. Una falla detiene las etapas dependientes.
+Las aplicaciones no poseen dependencias npm externas.
 
-Snyk se instala desde el lockfile con version `1.1308.3` y se ejecuta mediante `npx --no-install`, evitando que npm sustituya silenciosamente el paquete fijado. Los microservicios actualmente no tienen dependencias externas: la politica `scripts/snyk-open-source.sh` omite Snyk Open Source solo cuando el conteo comprobado es cero. Si se agrega cualquier dependencia, `snyk test` se activa automaticamente y sigue siendo bloqueante. Snyk Code y Snyk Container siempre se ejecutan.
+Se verificaron comunicaciones internas mediante mTLS.
 
-## Seguridad y recursos
+## 7. Despliegue local reproducible
 
-- Dependabot revisa npm, Docker y GitHub Actions semanalmente.
-- Snyk analiza SCA, SAST y las dos imagenes con umbral `high`.
-- Los servicios corren como el usuario `node`, con filesystem de solo lectura, todas las capabilities eliminadas y `no-new-privileges`.
-- Cada contenedor queda limitado a 0,50 CPU, 128 MiB de RAM y 100 procesos.
-- Los cuerpos JSON aceptados por inventario tienen un limite de 1 KiB.
-- Los healthchecks controlan disponibilidad real; `depends_on` espera a que inventario este saludable.
-- Los lockfiles fijan las versiones resueltas y `npm ci` evita instalaciones no reproducibles.
+Requisitos: Docker Desktop, Kind, kubectl e istioctl.
 
-## Configuracion obligatoria en GitHub
+Ejecutar desde la raiz del repositorio:
 
-Antes de ejecutar el pipeline remoto:
+    kind create cluster --name eft-devops --config k8s/kind-cluster.yaml
+    kubectl config use-context kind-eft-devops
+    istioctl install --set profile=demo -y
 
-1. Crear una cuenta/proyecto en Snyk para el repositorio.
-2. Guardar el token en **Settings > Secrets and variables > Actions > New repository secret** con nombre exacto `SNYK_TOKEN`.
-3. Si Dependabot debe ejecutar el mismo analisis en sus pull requests, agregar el mismo nombre en **Dependabot secrets**.
-4. En **Settings > Branches**, proteger `main` y exigir los checks `Pruebas y cobertura`, `Construccion Docker`, `Seguridad bloqueante Snyk` y `Despliegue simulado y smoke tests`.
-5. Habilitar **Dependency graph**, **Dependabot alerts** y **Dependabot security updates** en **Settings > Security**.
+    docker build -t ep2-catalog:local services/catalog
+    docker build -t ep2-inventory:local services/inventory
 
-La ausencia de `SNYK_TOKEN` produce una falla explicita. No hay tokens incluidos en el repositorio.
+    kind load docker-image ep2-catalog:local ep2-inventory:local --name eft-devops
 
-## Trazabilidad y evidencias
+    kubectl apply -f k8s/namespace.yaml
+    kubectl apply -f k8s/catalog.yaml
+    kubectl apply -f k8s/inventory.yaml
+    kubectl apply -f istio/gateway.yaml
+    kubectl apply -f observability/prometheus.yaml
+    kubectl apply -f observability/kiali.yaml
 
-- Cada ejecucion queda asociada a `github.sha`, `github.ref`, `run_id` y `run_attempt`.
-- Las imagenes usan el SHA del commit como etiqueta durante el pipeline.
-- El artefacto `docker-images-<sha>` conserva las dos imagenes, checksum SHA-256, SHA del commit e IDs de imagen.
-- Los jobs de seguridad y despliegue descargan ese artefacto; el despliegue compara los IDs cargados con los IDs generados en build.
-- El artefacto `simulated-deployment-<sha>` conserva metadatos, estado de contenedores, logs y respuesta de integracion durante 30 dias.
-- La matriz completa requisito-archivo-evidencia esta en [`docs/TRAZABILIDAD.md`](docs/TRAZABILIDAD.md).
-- La validacion ejecutada para esta version esta en [`docs/VALIDACION.md`](docs/VALIDACION.md).
-- La auditoria previa a publicacion esta en [`docs/AUDITORIA_FINAL.md`](docs/AUDITORIA_FINAL.md).
+    kubectl get pods -n eft
 
-## Relacion con la pauta
+Abrir terminales independientes:
 
-| Indicador | Evidencia principal |
-|---|---|
-| IE1 Contenedores | Dos Dockerfiles multi-stage, imagen Alpine, usuario no root, build en CI |
-| IE2 Pruebas | 22 pruebas, cobertura minima y ejecucion en matriz |
-| IE3 Seguridad/escalabilidad | Dependabot, Snyk bloqueante, Dependency Review, limites y hardening |
-| IE4 Despliegue/trazabilidad | Despliegue efimero, smoke tests, SHA y artefactos |
-| IE5 Orquestacion | Compose, red, healthchecks, dependencia saludable y reinicio |
+    kubectl -n istio-system port-forward svc/istio-ingressgateway 8080:80
+    kubectl -n istio-system port-forward svc/kiali 20001:20001
+    kubectl -n istio-system port-forward svc/prometheus 9090:9090
 
-## Uso de inteligencia artificial
+Accesos locales:
 
-Se utilizo **OpenAI ChatGPT/Codex** como apoyo para generar una primera version del codigo, pruebas  y documentacion. Esta declaracion no reemplaza las reflexiones, conclusiones ni justificaciones tecnicas personales exigidas por la pauta.
+- Aplicacion: http://localhost:8080/products/1/availability
+- Kiali: http://localhost:20001/kiali/
+- Prometheus: http://localhost:9090/query
 
-Referencia sugerida para declarar la herramienta, ajustable al formato solicitado por el docente:
+## 8. Resultados experimentales
 
-> OpenAI. (2026). *ChatGPT/Codex* [Modelo de inteligencia artificial]. https://chatgpt.com/
+| Indicador | Resultado observado |
+|---|---:|
+| Pods operativos con sidecars | 3 de 3 |
+| Replicas de catalogo | 2 |
+| Replicas de inventario | 1 |
+| Solicitudes HTTP exitosas | 100 de 100 |
+| Tasa de exito en Kiali | 100% |
+| Tasa de errores observada en Kiali | 0% |
+| Solicitudes entrantes por segundo | 0.39 |
+| Latencia promedio catalogo | 2.8909 ms |
+| Latencia promedio inventario | 0.0103 ms |
+| Solicitudes internas registradas con mTLS | 204 |
+| Pruebas de aceptacion HTTP | 4 de 4 |
 
-Guia institucional: [Uso de IA - Bibliotecas Duoc UC](https://bibliotecas.duoc.cl/ia).
+Los resultados corresponden a las ventanas de observacion de las pruebas locales.
 
+### Kubernetes
 
-## Evidencias de ejecución real en GitHub Actions
+![Pods](evidence/eft/04-microservicios-pods.png)
 
-La solución fue publicada y validada mediante GitHub Actions el 1 de noviembre de 2026.
+### Integracion de microservicios
 
-### Pipeline principal
+![Integracion](evidence/eft/09-integracion-microservicios.png)
 
-- **Repositorio:** https://github.com/cristpinog/ep2-devops
-- **Commit validado:** `10e3fbb`
-- **Ejecución exitosa:** https://github.com/cristpinog/ep2-devops/actions/runs/41367083777
-- **Resultado:** pruebas de ambos microservicios, construcción Docker, controles Snyk y despliegue simulado aprobados.
-- **Evidencias:** dos artefactos generados por GitHub Actions para imágenes Docker y despliegue simulado.
+### Kiali
 
-### Validación de Pull Requests
+![Kiali](evidence/eft/15-kiali-grafo-trafico.png)
 
-- **Pull Request de Dependabot #5:** https://github.com/cristpinog/ep2-devops/pull/5
-- **Ejecución exitosa:** https://github.com/cristpinog/ep2-devops/actions/runs/41371569623
-- **Resultado:** pruebas, Dependency Review, Docker, Snyk y despliegue simulado aprobados.
+### Prometheus
 
-### Protección de la rama principal
+![Prometheus](evidence/eft/16-prometheus-solicitudes.png)
 
-La rama `main` cuenta con una regla de protección que exige Pull Requests y seis verificaciones exitosas: pruebas de catálogo, pruebas de inventario, revisión de dependencias, construcción Docker, seguridad Snyk y despliegue simulado.
+### Seguridad y CI/CD
 
-Las ejecuciones anteriores constituyen evidencia remota complementaria a las validaciones locales documentadas en `docs/VALIDACION.md` y `docs/AUDITORIA_FINAL.md`.
+![Pipeline inicial aprobado](evidence/eft/24-pipeline-pr-aprobado.png)
+
+![Dependency Review](evidence/eft/25-dependency-review.png)
+
+## 9. Escalabilidad
+
+Catalogo dispone de dos replicas para distribuir las solicitudes.
+
+Inventario mantiene una replica porque almacena su estado en memoria. Para escalarlo horizontalmente de forma segura se propone incorporar persistencia compartida.
+
+## 10. Limitaciones y mejoras
+
+AWS Academy Learner Lab presento un bloqueo por vencimiento durante EP3.
+
+La evidencia historica se conserva en:
+
+[evidencia del laboratorio expirado](evidence/ep3/01-aws-lab-expirado.png)
+
+Para el EFT se utilizo Kubernetes local mediante Kind.
+
+No se implementaron ni validaron AWS EKS o CloudWatch debido a la falta de acceso al laboratorio.
+
+La plantilla EKS es exclusivamente referencial.
+
+Prometheus, Kiali y los logs locales permiten demostrar observabilidad, pero no constituyen una implementacion de CloudWatch.
+
+Como mejoras futuras se considera incorporar persistencia, monitoreo cloud, actualizacion de acciones antiguas y revision de advertencias de licenciamiento.
+
+## 11. Documentacion y evidencias
+
+- [Validacion tecnica](docs/validacion-eft.md)
+- [Antecedentes EP1](docs/antecedentes/EP1.md)
+- [Antecedentes EP2](docs/antecedentes/EP2.md)
+- [Antecedentes EP3](docs/antecedentes/EP3.md)
+- [Evidencias nuevas del EFT](evidence/eft/)
+- [Evidencias historicas EP3](evidence/ep3/)
+- [Reflexion personal](docs/reflexion-personal-eft.md)
+
+## 12. Limpieza
+
+Para eliminar el entorno local:
+
+    kind delete cluster --name eft-devops
+    kind get clusters
+    docker ps -a --filter "name=eft-devops"
+
+## 13. Declaracion de uso de inteligencia artificial
+
+Se utilizo ChatGPT como apoyo en la planificacion, consolidacion de repositorios, generacion y revision de comandos, configuracion de pipelines, manifiestos Kubernetes, resolucion de errores y elaboracion de documentacion tecnica.
+
+Las pruebas, metricas, capturas y evidencias corresponden a ejecuciones reales efectuadas durante el desarrollo.
+
+## 14. Referencias
+
+- https://docs.github.com/en/actions
+- https://docs.docker.com/
+- https://kubernetes.io/docs/
+- https://kind.sigs.k8s.io/
+- https://istio.io/latest/docs/
+- https://kiali.io/
+- https://prometheus.io/
+- https://docs.snyk.io/
+- https://docs.sonarsource.com/sonarqube-cloud/
+

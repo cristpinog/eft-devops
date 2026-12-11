@@ -1,0 +1,26 @@
+﻿[
+    {
+        "Endpoint":  "/health",
+        "Esperado":  200,
+        "Obtenido":  200,
+        "Aprobado":  true
+    },
+    {
+        "Endpoint":  "/products/1/availability",
+        "Esperado":  200,
+        "Obtenido":  200,
+        "Aprobado":  true
+    },
+    {
+        "Endpoint":  "/products/2/availability",
+        "Esperado":  200,
+        "Obtenido":  200,
+        "Aprobado":  true
+    },
+    {
+        "Endpoint":  "/products/999",
+        "Esperado":  404,
+        "Obtenido":  404,
+        "Aprobado":  true
+    }
+]

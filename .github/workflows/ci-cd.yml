@@ -1,4 +1,4 @@
-name: CI/CD EP2
+name: CI/CD EFT
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ep2-${{ github.workflow }}-${{ github.ref }}
+  group: eft-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -60,7 +60,7 @@ jobs:
 
   docker-build:
     name: Construccion Docker
-    needs: quality
+    needs: [quality, secrets-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -150,7 +150,8 @@ jobs:
 
   deploy-simulated:
     name: Despliegue simulado y smoke tests
-    needs: [docker-build, security-snyk]
+    needs: [docker-build, security-snyk, dependency-review, sonar]
+    if: ${{ !cancelled() && needs.docker-build.result == 'success' && needs.security-snyk.result == 'success' && (needs.dependency-review.result == 'success' || needs.dependency-review.result == 'skipped') && (needs.sonar.result == 'success' || needs.sonar.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -204,3 +205,155 @@ jobs:
       - name: Retiro el entorno efimero
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+  secrets-scan:
+    name: Escaneo de secretos Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Escaneo bloqueante del historial Git
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --no-banner
+
+  sonar:
+    name: SonarQube Quality Gate
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Genero informes LCOV
+        run: |
+          mkdir -p coverage
+          for service in catalog inventory; do
+            node --test --test-isolation=none \
+              --experimental-test-coverage \
+              --test-reporter=spec \
+              --test-reporter-destination=stdout \
+              --test-reporter=lcov \
+              --test-reporter-destination="coverage/$service.info" \
+              "services/$service/test/server.test.js"
+          done
+      - name: Analisis estatico y Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+      - name: Publico informes de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-coverage
+          path: coverage/*.info
+
+  kubernetes:
+    name: Despliegue Kubernetes y aceptacion
+    needs: [deploy-simulated]
+    if: ${{ !cancelled() && needs.deploy-simulated.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-images-${{ github.sha }}
+          path: image-artifact
+      - name: Verifico y recupero imagenes aprobadas
+        run: |
+          cd image-artifact
+          sha256sum --check images.sha256
+          gzip -dc "ep2-images-${GITHUB_SHA}.tar.gz" | docker load
+      - name: Creo cluster Kubernetes simulado
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: eft-ci
+          version: v0.33.0
+          kubectl_version: v1.36.1
+          node_image: kindest/node:v1.37.0
+          wait: 180s
+          verbosity: 3
+      - name: Instalo Istio
+        run: |
+          curl -fsSL https://github.com/istio/istio/releases/download/1.32.1/istio-1.32.1-linux-amd64.tar.gz | tar xz
+          ./istio-1.32.1/bin/istioctl install --set profile=minimal -y
+      - name: Despliego microservicios aprobados
+        run: |
+          kind load docker-image "ep2-catalog:${GITHUB_SHA}" "ep2-inventory:${GITHUB_SHA}" --name eft-ci
+          kubectl apply -f k8s/namespace.yaml
+          sed "s/ep2-catalog:local/ep2-catalog:${GITHUB_SHA}/g" k8s/catalog.yaml | kubectl apply -f -
+          sed "s/ep2-inventory:local/ep2-inventory:${GITHUB_SHA}/g" k8s/inventory.yaml | kubectl apply -f -
+          kubectl rollout status deployment/catalog -n eft --timeout=180s
+          kubectl rollout status deployment/inventory -n eft --timeout=180s
+      - name: Pruebas de aceptacion
+        run: |
+          mkdir -p evidence/ci-k8s
+          kubectl -n eft port-forward svc/catalog 3000:3000 > /tmp/port-forward.log 2>&1 &
+          PF=$!
+          trap 'kill "$PF" 2>/dev/null || true' EXIT
+          curl --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/health
+          curl --fail --silent --show-error http://127.0.0.1:3000/products/1/availability | tee evidence/ci-k8s/acceptance.json
+          jq -e '.product.id == 1 and .inventory.productId == 1 and .inventory.stock == 12 and .inventory.available == true' evidence/ci-k8s/acceptance.json
+          curl --fail --silent --show-error http://127.0.0.1:3000/products/2/availability | jq -e '.inventory.available == false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/products/999)" = "404"
+          echo "Pruebas de aceptacion aprobadas" >> "$GITHUB_STEP_SUMMARY"
+      - name: Recolecto evidencias Kubernetes
+        if: always()
+        run: |
+          mkdir -p evidence/ci-k8s
+          kubectl get nodes -o wide > evidence/ci-k8s/nodes.txt 2>&1 || true
+          kubectl get pods,svc,deployments -n eft -o wide > evidence/ci-k8s/resources.txt 2>&1 || true
+          kubectl logs -n eft -l app=catalog -c catalog --tail=100 --prefix=true > evidence/ci-k8s/catalog-logs.txt 2>&1 || true
+          kubectl logs -n eft -l app=inventory -c inventory --tail=100 > evidence/ci-k8s/inventory-logs.txt 2>&1 || true
+          echo "commit=$GITHUB_SHA" > evidence/ci-k8s/metadata.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes-evidence
+          path: evidence/ci-k8s/
+      - name: Elimino cluster efimero
+        if: always()
+        run: kind delete cluster --name eft-ci
+
+  publish:
+    name: Publicacion Docker Hub
+    needs: [kubernetes, sonar]
+    if: ${{ !cancelled() && needs.kubernetes.result == 'success' && needs.sonar.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-images-${{ github.sha }}
+          path: image-artifact
+      - name: Recupero exactamente las imagenes aprobadas
+        run: |
+          cd image-artifact
+          sha256sum --check images.sha256
+          gzip -dc "ep2-images-${GITHUB_SHA}.tar.gz" | docker load
+      - name: Autenticacion Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - name: Publico imagenes versionadas
+        run: |
+          for service in catalog inventory; do
+            docker tag "ep2-${service}:${GITHUB_SHA}" "cristpinog/eft-${service}:${GITHUB_SHA}"
+            docker tag "ep2-${service}:${GITHUB_SHA}" "cristpinog/eft-${service}:latest"
+            docker push "cristpinog/eft-${service}:${GITHUB_SHA}"
+            docker push "cristpinog/eft-${service}:latest"
+            echo "cristpinog/eft-${service}:${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Cierro sesion Docker Hub
+        if: always()
+        run: docker logout

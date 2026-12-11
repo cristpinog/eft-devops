@@ -1,0 +1,4 @@
+﻿679fa4a Merge pull request #6 from cristpinog/docs/cierre-ep2
+cd9c285 docs: actualizar evidencias CI/CD y cerrar documentacion EP2
+10e3fbb fix: eliminar npm vulnerable de imagenes Docker de produccion
+a1320ac feat: implementar EP2 DevOps con microservicios y pipeline CI/CD

@@ -32,6 +32,15 @@ async function readJson(req) {
 export function createApp() {
   const inventory = initialInventory.map((item) => ({ ...item }));
   return createServer(async (req, res) => {
+    const started = Date.now();
+    res.once('finish', () => {
+      console.log(JSON.stringify({
+        service: 'inventory',
+        method: req.method,
+        status: res.statusCode,
+        duration_ms: Date.now() - started
+      }));
+    });
     try {
       const url = new URL(req.url, 'http://localhost');
       const path = url.pathname;

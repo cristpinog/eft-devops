@@ -104,7 +104,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Descargo las imagenes construidas
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: docker-images-${{ github.sha }}
           path: image-artifact
@@ -159,7 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Descargo las imagenes aprobadas
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: docker-images-${{ github.sha }}
           path: image-artifact
@@ -264,7 +264,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: docker-images-${{ github.sha }}
           path: image-artifact
@@ -330,7 +330,7 @@ jobs:
     if: ${{ !cancelled() && needs.kubernetes.result == 'success' && needs.sonar.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: docker-images-${{ github.sha }}
           path: image-artifact

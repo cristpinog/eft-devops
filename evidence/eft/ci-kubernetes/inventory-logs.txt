@@ -1,0 +1,4 @@
+Inventario disponible en http://0.0.0.0:3001
+{"service":"inventory","method":"GET","status":200,"duration_ms":4}
+{"service":"inventory","method":"GET","status":200,"duration_ms":1}
+{"service":"inventory","method":"GET","status":200,"duration_ms":0}

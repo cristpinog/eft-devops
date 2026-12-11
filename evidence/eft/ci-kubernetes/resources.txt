@@ -1,0 +1,12 @@
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+pod/catalog-69d756d97d-bpclx     2/2     Running   0          9s    10.244.0.6   eft-ci-control-plane   <none>           <none>
+pod/catalog-69d756d97d-znnbw     2/2     Running   0          9s    10.244.0.7   eft-ci-control-plane   <none>           <none>
+pod/inventory-6f9844fccd-7jvxc   2/2     Running   0          9s    10.244.0.8   eft-ci-control-plane   <none>           <none>
+
+NAME                TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/catalog     ClusterIP   10.96.195.13   <none>        3000/TCP   9s    app=catalog
+service/inventory   ClusterIP   10.96.121.43   <none>        3001/TCP   9s    app=inventory
+
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                   SELECTOR
+deployment.apps/catalog     2/2     2            2           9s    catalog      ep2-catalog:37370a95931671ddb920bf27d766cc6e0b2fc871     app=catalog
+deployment.apps/inventory   1/1     1            1           9s    inventory    ep2-inventory:37370a95931671ddb920bf27d766cc6e0b2fc871   app=inventory

@@ -262,3 +262,68 @@ Las pruebas, metricas, capturas y evidencias corresponden a ejecuciones reales e
 - https://docs.snyk.io/
 - https://docs.sonarsource.com/sonarqube-cloud/
 
+
+## 15. Resultados finales del EFT
+
+Validacion realizada el 11 de diciembre de 2026.
+
+| Indicador | Resultado |
+|---|---|
+| Pipeline principal | Aprobado |
+| SonarQube Quality Gate | Passed |
+| Cobertura de codigo | 92.3% |
+| Duplicacion de codigo | 0.0% |
+| Issues reportados por SonarQube | 1 |
+| Seguridad Snyk | Aprobada |
+| Gitleaks | Aprobado |
+| Kubernetes automatizado | Aprobado |
+| Publicacion Docker Hub | Completada |
+| Limpieza Kubernetes local | Completada |
+
+### Trazabilidad final
+
+- PR feature hacia develop: https://github.com/cristpinog/eft-devops/pull/7
+- PR develop hacia main: https://github.com/cristpinog/eft-devops/pull/8
+- Pipeline de release: https://github.com/cristpinog/eft-devops/actions/runs/48849721637
+- Pipeline main aprobado: https://github.com/cristpinog/eft-devops/actions/runs/48850948938
+- SonarQube: https://sonarcloud.io/project/overview?id=cristpinog_eft-devops
+
+### Imagenes publicadas
+
+- https://hub.docker.com/r/cristpinog/eft-catalog/tags
+- https://hub.docker.com/r/cristpinog/eft-inventory/tags
+
+Ambas imagenes fueron publicadas con etiqueta latest y
+una etiqueta asociada al SHA del commit validado.
+
+Commit de la implementacion validada: 0d36228.
+
+Comandos de descarga:
+
+    docker pull cristpinog/eft-catalog:latest
+    docker pull cristpinog/eft-inventory:latest
+
+### Evidencias finales
+
+![SonarQube](evidence/eft/37-sonarqube-quality-gate.png)
+
+![Pipeline release](evidence/eft/38-pipeline-release-aprobado.png)
+
+![Pipeline main](evidence/eft/41-pipeline-main-aprobado.png)
+
+![Docker Hub catalogo](evidence/eft/42-dockerhub-catalog.png)
+
+![Docker Hub inventario](evidence/eft/43-dockerhub-inventory.png)
+
+### Observaciones de cierre
+
+Las propuestas automaticas de Dependabot se mantienen
+pendientes de revision y no fueron incorporadas a la
+version estable validada.
+
+Se verifico la eliminacion del cluster local y sus
+contenedores asociados.
+
+AWS EKS y CloudWatch no fueron implementados debido
+a la limitacion de acceso al laboratorio AWS Academy.
+

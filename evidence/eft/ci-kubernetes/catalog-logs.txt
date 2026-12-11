@@ -1,0 +1,8 @@
+[pod/catalog-69d756d97d-bpclx/catalog] Catalogo disponible en http://0.0.0.0:3000
+[pod/catalog-69d756d97d-bpclx/catalog] {"service":"catalog","method":"GET","status":200,"duration_ms":7}
+[pod/catalog-69d756d97d-bpclx/catalog] {"service":"catalog","method":"GET","status":200,"duration_ms":1}
+[pod/catalog-69d756d97d-bpclx/catalog] {"service":"catalog","method":"GET","status":200,"duration_ms":44}
+[pod/catalog-69d756d97d-bpclx/catalog] {"service":"catalog","method":"GET","status":200,"duration_ms":5}
+[pod/catalog-69d756d97d-bpclx/catalog] {"service":"catalog","method":"GET","status":404,"duration_ms":1}
+[pod/catalog-69d756d97d-znnbw/catalog] Catalogo disponible en http://0.0.0.0:3000
+[pod/catalog-69d756d97d-znnbw/catalog] {"service":"catalog","method":"GET","status":200,"duration_ms":4}

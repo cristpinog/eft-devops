@@ -277,7 +277,11 @@ jobs:
         uses: helm/kind-action@v1
         with:
           cluster_name: eft-ci
+          version: v0.33.0
+          kubectl_version: v1.36.1
           node_image: kindest/node:v1.37.0
+          wait: 180s
+          verbosity: 3
       - name: Instalo Istio
         run: |
           curl -fsSL https://github.com/istio/istio/releases/download/1.32.1/istio-1.32.1-linux-amd64.tar.gz | tar xz
@@ -306,8 +310,8 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence/ci-k8s
-          kubectl get nodes -o wide > evidence/ci-k8s/nodes.txt
-          kubectl get pods,svc,deployments -n eft -o wide > evidence/ci-k8s/resources.txt
+          kubectl get nodes -o wide > evidence/ci-k8s/nodes.txt 2>&1 || true
+          kubectl get pods,svc,deployments -n eft -o wide > evidence/ci-k8s/resources.txt 2>&1 || true
           kubectl logs -n eft -l app=catalog -c catalog --tail=100 --prefix=true > evidence/ci-k8s/catalog-logs.txt 2>&1 || true
           kubectl logs -n eft -l app=inventory -c inventory --tail=100 > evidence/ci-k8s/inventory-logs.txt 2>&1 || true
           echo "commit=$GITHUB_SHA" > evidence/ci-k8s/metadata.txt

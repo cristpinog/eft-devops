@@ -259,6 +259,7 @@ jobs:
   kubernetes:
     name: Despliegue Kubernetes y aceptacion
     needs: [deploy-simulated]
+    if: ${{ !cancelled() && needs.deploy-simulated.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -321,8 +322,8 @@ jobs:
 
   publish:
     name: Publicacion Docker Hub
-    needs: kubernetes
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [kubernetes, sonar]
+    if: ${{ !cancelled() && needs.kubernetes.result == 'success' && needs.sonar.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

@@ -327,3 +327,18 @@ contenedores asociados.
 AWS EKS y CloudWatch no fueron implementados debido
 a la limitacion de acceso al laboratorio AWS Academy.
 
+
+## Proteccion de ramas
+
+Se configuraron reglas activas para main y develop,
+impidiendo la eliminacion de ramas y los force pushes,
+exigiendo pull requests y verificaciones automaticas.
+
+Por tratarse de una evaluacion individual, no se exige
+la aprobacion humana de otro colaborador.
+
+![Proteccion de ramas](evidence/eft/47-proteccion-ramas.png)
+
+- [Reglas main](evidence/eft/48-proteccion-main.json)
+- [Reglas develop](evidence/eft/49-proteccion-develop.json)
+
